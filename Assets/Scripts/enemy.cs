@@ -12,6 +12,14 @@ public class Enemy : MonoBehaviour
     bool hasHit;
 
     Transform target;
+        //enemy shooting
+    float fireInterval = 2f;     
+    float bulletSpeed = 4f;     
+    float bulletRange = 12f;      
+    float bulletSize = 0.25f;
+    float fireTimer;
+    Sprite bulletSprite;
+    Color bulletColor;
 
     public void Init(Projectile projectileManager, Sprite sprite, float moveSpeed, float size, Sprite gunSprite, Transform playerTransform, Color color)
     {
@@ -20,6 +28,8 @@ public class Enemy : MonoBehaviour
         speed = moveSpeed;
         halfSize = size / 2f;
         target = playerTransform;
+        bulletSprite = sprite;
+        bulletColor = color;
 
         //enemy sprite
         transform.localScale = Vector3.one * size;
@@ -54,6 +64,16 @@ public class Enemy : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+        
+        if (target != null)
+        {
+            fireTimer += Time.deltaTime;
+            if (fireTimer >= fireInterval)
+            {
+                fireTimer = 0f;
+                Shoot();
+            }
+        }
 
         //damaging player
         if (!hasHit && player != null && player.Overlaps(transform.position, halfSize))
@@ -61,5 +81,16 @@ public class Enemy : MonoBehaviour
             hasHit = true;
             player.TakeDamage(1);
         }
+    }
+
+    void Shoot()
+    {
+        Vector2 dir = target.position - transform.position;
+
+        GameObject b = new GameObject("EnemyBullet");
+        b.transform.position = transform.position;
+
+        EnemyBullet bullet = b.AddComponent<EnemyBullet>();
+        bullet.Init(player, dir, bulletSpeed, bulletRange, bulletSize, bulletSprite, bulletColor);
     }
 }
