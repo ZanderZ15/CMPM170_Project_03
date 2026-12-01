@@ -201,9 +201,10 @@ MonoBehaviour:
   enemySize: 1
   blockSize: 2
   blockHealth: 3
-  blockDistance: 15
-  blockYOffset: 0
+  minSpawnRadius: 6
+  maxSpawnRadius: 15
   gunSprite: {fileID: 548503542402885459, guid: cc8f8ea1ffa165b4d81a8aa94db0f6af, type: 3}
+  showGun: 0
   firstEnemyColor: {r: 1, g: 0, b: 0, a: 1}
   secondEnemyColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!1 &519420028
@@ -257,7 +258,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -288,7 +289,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -488,7 +489,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 32b6456372f44dd0b336531fe043b241, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

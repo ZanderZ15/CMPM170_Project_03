@@ -36,6 +36,7 @@ public class PlayerHealth : MonoBehaviour
             sr.sprite = heartSprite;
             sr.color = new Color(1f, 0.2f, 0.6f);
             sr.sortingOrder = 5;
+            VectorShapes.ApplySpriteGlow(sr);
             hearts[i] = sr;
         }
     }

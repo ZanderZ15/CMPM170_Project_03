@@ -11,7 +11,9 @@ public class Movement : MonoBehaviour
     private float max_speed = 10f;
     Vector2 moveVal;
     private Rigidbody2D rb;
+    private Camera cam;
     bool shotgunEquipped;
+    bool cursorAim;
 
     [SerializeField] GameObject manager;
     Projectile prman;
@@ -22,17 +24,28 @@ public class Movement : MonoBehaviour
         moveAction = InputSystem.actions.FindAction("Move");
         attackAction = InputSystem.actions.FindAction("Attack");
         rb = this.gameObject.GetComponent<Rigidbody2D>();
+        cam = Camera.main;
 
         prman = manager.GetComponent<Projectile>();
     }
 
     void Update()
     {
+        if (Keyboard.current != null && Keyboard.current.zKey.wasPressedThisFrame)
+        {
+            cursorAim = !cursorAim;
+        }
+
         //Move
         moveVal = moveAction.ReadValue<Vector2>();
         if (attackAction.WasPerformedThisFrame())
         {
-            Shoot(transform.up); //direction player is facing
+            Vector2 shootDir = transform.up;
+            if (cursorAim && TryGetCursorDirection(out Vector2 cursorDir))
+            {
+                shootDir = cursorDir;
+            }
+            Shoot(shootDir);
         }
     }
     void FixedUpdate()
@@ -41,12 +54,43 @@ public class Movement : MonoBehaviour
         rb.AddForce(moveVal * acc, ForceMode2D.Force);
         CapSpeed(rb);
         
-        if (moveVal.sqrMagnitude > 0.01f)
+        if (cursorAim)
+        {
+            if (TryGetCursorDirection(out Vector2 cursorDir))
+            {
+                float targetAngle = Mathf.Atan2(cursorDir.y, cursorDir.x) * Mathf.Rad2Deg - 90f;
+                rb.MoveRotation(targetAngle);
+            }
+        }
+        else if (moveVal.sqrMagnitude > 0.01f)
         {
             float targetAngle = Mathf.Atan2(moveVal.y, moveVal.x) * Mathf.Rad2Deg - 90f;
             rb.MoveRotation(targetAngle);
         }
         
+    }
+
+    bool TryGetCursorDirection(out Vector2 direction)
+    {
+        if (cam == null) cam = Camera.main;
+        Pointer pointer = Pointer.current;
+        if (cam == null || pointer == null)
+        {
+            direction = Vector2.zero;
+            return false;
+        }
+
+        Vector2 screenPos = pointer.position.ReadValue();
+        Vector3 worldPos = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -cam.transform.position.z));
+        Vector2 delta = (Vector2)worldPos - (Vector2)transform.position;
+        if (delta.sqrMagnitude <= 0.0001f)
+        {
+            direction = Vector2.zero;
+            return false;
+        }
+
+        direction = delta.normalized;
+        return true;
     }
 
     public void ToggleWeapon()
@@ -73,16 +117,6 @@ public class Movement : MonoBehaviour
             return;
         }
 
-        ProjClass bul = prman.GetFirstActive();
-
-        if (bul == null)
-        {
-            return;
-        }
-        
-        bul.GetProj().transform.position = transform.position;
-        prman.Launch(bul, direction);
-        //bring bullet to our location
-        //Set direction and active
+        prman.FirePrimary(transform.position, direction);
     }
 }

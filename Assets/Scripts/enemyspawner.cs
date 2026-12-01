@@ -10,9 +10,15 @@ public class EnemySpawner : MonoBehaviour
     [Header("Spawner Block")]
     [SerializeField] float blockSize = 2f;
     [SerializeField] int blockHealth = 3;
-    [SerializeField] float blockDistance = 15f;
-    [SerializeField] float blockYOffset = 0f;  
+    [SerializeField] float minSpawnRadius = 6f;
+    [SerializeField] float maxSpawnRadius = 15f;
     [SerializeField] Sprite gunSprite;
+    [SerializeField] bool showGun = false;
+
+    [Header("Wave Scaling")]
+    [SerializeField] float spawnIntervalMultiplier = 0.8f;
+    [SerializeField] float minSpawnInterval = 0.35f;
+    [SerializeField] float enemySpeedIncrease = 0.75f;
 
     [Header("Enemy Colors")]
     [SerializeField] Color firstEnemyColor = Color.red;
@@ -26,14 +32,15 @@ public class EnemySpawner : MonoBehaviour
     GameObject block;
     SpriteRenderer[] segments;
     int health;
+    int currentBlockHealth;
+    float currentSpawnInterval;
+    float currentEnemySpeed;
     int spawnerIndex;
     Color currentEnemyColor;
-    float centerX;
 
     void Start()
     {
         cam = Camera.main;
-        centerX = cam.transform.position.x;
 
         //find the player
         GameObject player = GameObject.Find("Player");
@@ -49,33 +56,46 @@ public class EnemySpawner : MonoBehaviour
         tex.Apply();
         squareSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
 
+        currentBlockHealth = Mathf.Max(1, blockHealth);
+        currentSpawnInterval = Mathf.Max(minSpawnInterval, spawnInterval);
+        currentEnemySpeed = enemySpeed;
+
         SpawnBlock();
     }
 
     void SpawnBlock()
     {
-        float x = (spawnerIndex == 0) ? centerX + blockDistance : centerX - blockDistance;
-        currentEnemyColor = (spawnerIndex == 0) ? firstEnemyColor : secondEnemyColor;
+        Vector2 center = (playerTransform != null)
+            ? (Vector2)playerTransform.position
+            : (Vector2)cam.transform.position;
 
-        health = blockHealth;
+        float minR = Mathf.Max(0f, Mathf.Min(minSpawnRadius, maxSpawnRadius));
+        float maxR = Mathf.Max(minR, Mathf.Max(minSpawnRadius, maxSpawnRadius));
+        float radius = Random.Range(minR, maxR);
+        float angle = Random.Range(0f, Mathf.PI * 2f);
+        Vector2 spawnPos = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+
+        currentEnemyColor = (spawnerIndex % 2 == 0) ? firstEnemyColor : secondEnemyColor;
+
+        health = currentBlockHealth;
         timer = 0f;
-        BuildBlock(x);
+        BuildBlock(spawnPos, currentBlockHealth);
     }
 
-    void BuildBlock(float x)
+    void BuildBlock(Vector2 pos, int maxHealth)
     {
         block = new GameObject("SpawnerBlock");
-        block.transform.position = new Vector3(x, 0f, 0f);
+        block.transform.position = new Vector3(pos.x, pos.y, 0f);
 
         VectorShapes.Loop(block.transform, VectorShapes.Square(blockSize / 2f), new Color(0.7f, 0.2f, 1f), 0.1f, 0);
 
         // Health bar
         float barY = blockSize / 2f + 0.3f;
         float gap = 0.05f;
-        float segWidth = (blockSize - gap * (blockHealth - 1)) / blockHealth;
+        float segWidth = (blockSize - gap * (maxHealth - 1)) / maxHealth;
 
-        segments = new SpriteRenderer[blockHealth];
-        for (int i = 0; i < blockHealth; i++)
+        segments = new SpriteRenderer[maxHealth];
+        for (int i = 0; i < maxHealth; i++)
         {
             GameObject seg = new GameObject("HealthSegment" + i);
             seg.transform.SetParent(block.transform, false);
@@ -89,6 +109,7 @@ public class EnemySpawner : MonoBehaviour
             sr.sprite = squareSprite;
             sr.color = new Color(0f, 1f, 0.5f);
             sr.sortingOrder = 2;
+            VectorShapes.ApplySpriteGlow(sr);
             segments[i] = sr;
         }
     }
@@ -106,7 +127,7 @@ public class EnemySpawner : MonoBehaviour
         }
 
         timer += Time.deltaTime;
-        if (timer >= spawnInterval)
+        if (timer >= currentSpawnInterval)
         {
             //spawn enemies
             timer = 0f;
@@ -123,14 +144,29 @@ public class EnemySpawner : MonoBehaviour
 
         if (health <= 0)
         {
+            Vector3 dropPos = block.transform.position;
+
             //destroy spawner
             Destroy(block);
             block = null;
-            spawnerIndex++;
 
-            if (spawnerIndex == 1)
-                SpawnBlock();
+            SpawnDrop(dropPos);
+
+            spawnerIndex++;
+            currentBlockHealth++;
+            currentSpawnInterval = Mathf.Max(minSpawnInterval, currentSpawnInterval * spawnIntervalMultiplier);
+            currentEnemySpeed += enemySpeedIncrease;
+
+            SpawnBlock();
         }
+    }
+
+    void SpawnDrop(Vector3 position)
+    {
+        GameObject drop = new GameObject("UpgradePickup");
+        drop.transform.position = position;
+        UpgradePickup pickup = drop.AddComponent<UpgradePickup>();
+        pickup.Init(projectileManager, playerTransform);
     }
 
     void SpawnEnemy()
@@ -162,6 +198,6 @@ public class EnemySpawner : MonoBehaviour
 
         //gun
         Enemy enemy = e.AddComponent<Enemy>();
-        enemy.Init(projectileManager, squareSprite, enemySpeed, enemySize, gunSprite, playerTransform, currentEnemyColor);
+        enemy.Init(projectileManager, squareSprite, currentEnemySpeed, enemySize, showGun ? gunSprite : null, playerTransform, currentEnemyColor);
     }
 }

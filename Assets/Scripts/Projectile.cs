@@ -11,7 +11,9 @@ public class Projectile : MonoBehaviour
 
     [SerializeField] GameObject bulletPrefab;
     [SerializeField] float bulletSpeed = 10f;
-    [SerializeField] float bulletScale = 1.5f;   
+    [SerializeField] float bulletScale = 1.5f;
+    [SerializeField] int bulletsPerShot = 1;
+    [SerializeField] float multiShotSpread = 8f;
 
     //SHOTGUN: pellet pool and settings
     List<ProjClass> pelletArray;
@@ -24,26 +26,32 @@ public class Projectile : MonoBehaviour
     [SerializeField] float pelletSpeed = 14f;
     [SerializeField] float pelletRange = 5f;  
     [SerializeField] float pelletSize = 0.12f;
+
+    [Header("Upgrades")]
+    [SerializeField] int bonusPelletsPerUpgrade = 3;
+    [SerializeField] float speedUpgradeMultiplier = 1.25f;
     
 
     void Start()
     {
-        Vector2 spawnLocation = new Vector2(-1000, -1000);
         bulletArray = new List<ProjClass>();
         for (int i = 0; i < 5; i++)
-        {
-            GameObject bullet = Instantiate(bulletPrefab, spawnLocation, Quaternion.identity);
-            ProjClass pClass = new ProjClass(bullet);
-            pClass.SetSpeed(bulletSpeed);
-            bullet.transform.localScale *= bulletScale;
-
-            bulletArray.Add(pClass);
-            bulletArray[i].SetActive(false);
-        }
-        //Debug.Log(bulletArray);
+            CreateBullet();
 
         //shotgun - build pellet pool
         BuildPelletPool();
+    }
+
+    ProjClass CreateBullet()
+    {
+        Vector2 spawnLocation = new Vector2(-1000, -1000);
+        GameObject bullet = Instantiate(bulletPrefab, spawnLocation, Quaternion.identity);
+        ProjClass pClass = new ProjClass(bullet);
+        pClass.SetSpeed(bulletSpeed);
+        bullet.transform.localScale *= bulletScale;
+        pClass.SetActive(false);
+        bulletArray.Add(pClass);
+        return pClass;
     }
 
     //shotgun - creates a pool of tiny white square pellets
@@ -56,21 +64,26 @@ public class Projectile : MonoBehaviour
 
         pelletArray = new List<ProjClass>();
         for (int i = 0; i < pelletPoolSize; i++)
-        {
-            GameObject go = new GameObject("Pellet");
-            go.transform.position = new Vector2(-1000, -1000);
-            go.transform.localScale = Vector3.one * pelletSize;
+            CreatePellet();
+    }
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = pelletSprite;
-            sr.color = Color.white;
-            sr.sortingOrder = 3;
+    ProjClass CreatePellet()
+    {
+        GameObject go = new GameObject("Pellet");
+        go.transform.position = new Vector2(-1000, -1000);
+        go.transform.localScale = Vector3.one * pelletSize;
 
-            ProjClass p = new ProjClass(go);
-            p.SetMaxDist(pelletRange);
-            p.SetActive(false);
-            pelletArray.Add(p);
-        }
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = pelletSprite;
+        sr.color = Color.white;
+        sr.sortingOrder = 3;
+        VectorShapes.ApplySpriteGlow(sr);
+
+        ProjClass p = new ProjClass(go);
+        p.SetMaxDist(pelletRange);
+        p.SetActive(false);
+        pelletArray.Add(p);
+        return p;
     }
 
     void Update()
@@ -86,12 +99,12 @@ public class Projectile : MonoBehaviour
             if (!bul.IsActive())
                 return bul;
         }
-        return null;
+        return CreateBullet();
     }
 
     public void Launch(ProjClass bul, Vector2 direction)
     {
-        
+        bul.SetSpeed(bulletSpeed);
         bul.SetStartPos(bul.GetProj().transform.position);
         bul.SetDir(direction.normalized);
 
@@ -100,6 +113,42 @@ public class Projectile : MonoBehaviour
         bul.GetProj().transform.rotation = Quaternion.Euler(0, 0, angle);
 
         bul.SetActive(true);
+    }
+
+    public void FirePrimary(Vector2 origin, Vector2 facing)
+    {
+        int count = Mathf.Max(1, bulletsPerShot);
+        if (count == 1)
+        {
+            ProjClass bul = GetFirstActive();
+            bul.GetProj().transform.position = origin;
+            Launch(bul, facing);
+            return;
+        }
+
+        float totalSpread = Mathf.Min(60f, multiShotSpread * (count - 1));
+        float step = totalSpread / (count - 1);
+        float startAngle = -totalSpread * 0.5f;
+
+        for (int i = 0; i < count; i++)
+        {
+            ProjClass bul = GetFirstActive();
+            Vector2 dir = Quaternion.Euler(0f, 0f, startAngle + step * i) * facing;
+            bul.GetProj().transform.position = origin;
+            Launch(bul, dir);
+        }
+    }
+
+    public void IncreaseProjectileCount()
+    {
+        bulletsPerShot++;
+        pelletsPerShot += bonusPelletsPerUpgrade;
+    }
+
+    public void IncreaseProjectileSpeed()
+    {
+        bulletSpeed *= speedUpgradeMultiplier;
+        pelletSpeed *= speedUpgradeMultiplier;
     }
 
     //shotgun - fires a cone of small pellets around the facing direction
@@ -119,7 +168,7 @@ public class Projectile : MonoBehaviour
                     break;
                 }
             }
-            if (p == null) return;   // pool exhausted
+            if (p == null) p = CreatePellet();
 
             float spread = Random.Range(-coneAngle / 2f, coneAngle / 2f);
             Vector2 dir = Quaternion.Euler(0, 0, spread) * facing;

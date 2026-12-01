@@ -36,7 +36,8 @@ public class Enemy : MonoBehaviour
 
             SpriteRenderer gsr = gun.AddComponent<SpriteRenderer>();
             gsr.sprite = gunSprite;
-            gsr.sortingOrder = 1;  
+            gsr.sortingOrder = 1;
+            VectorShapes.ApplyGunGlow(gsr, color);
         }
     }
 

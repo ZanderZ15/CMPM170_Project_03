@@ -2,12 +2,64 @@ using UnityEngine;
 
 public static class VectorShapes
 {
-    static Material mat;
+    static Material lineMat;
+    static Material spriteGlowMat;
+
+    static readonly int GlowIntensityId = Shader.PropertyToID("_GlowIntensity");
+    static readonly int EdgeGlowId = Shader.PropertyToID("_EdgeGlow");
+    static readonly int EdgeRadiusId = Shader.PropertyToID("_EdgeRadius");
+    static readonly int EdgeColorId = Shader.PropertyToID("_EdgeColor");
+    static readonly int AmbientLiftId = Shader.PropertyToID("_AmbientLift");
 
     static Material GetMat()
     {
-        if (mat == null) mat = new Material(Shader.Find("Sprites/Default"));
-        return mat;
+        if (lineMat == null)
+        {
+            lineMat = Resources.Load<Material>("Materials/GlowLine");
+            if (lineMat == null)
+            {
+                Shader shader = Shader.Find("Custom/LineGlow2D");
+                if (shader == null) shader = Shader.Find("Sprites/Default");
+                lineMat = new Material(shader);
+            }
+        }
+        return lineMat;
+    }
+
+    public static Material GetSpriteGlowMat()
+    {
+        if (spriteGlowMat == null)
+        {
+            spriteGlowMat = Resources.Load<Material>("Materials/GlowSprite");
+            if (spriteGlowMat == null)
+            {
+                Shader shader = Shader.Find("Custom/SpriteGlow2D");
+                if (shader == null) shader = Shader.Find("Sprites/Default");
+                spriteGlowMat = new Material(shader);
+            }
+        }
+        return spriteGlowMat;
+    }
+
+    public static void ApplySpriteGlow(SpriteRenderer sr)
+    {
+        if (sr == null) return;
+        sr.sharedMaterial = GetSpriteGlowMat();
+    }
+
+    public static void ApplyGunGlow(SpriteRenderer sr, Color tint)
+    {
+        if (sr == null) return;
+        sr.sharedMaterial = GetSpriteGlowMat();
+
+        MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+        sr.GetPropertyBlock(mpb);
+        mpb.SetFloat(GlowIntensityId, 1.25f);
+        mpb.SetFloat(EdgeGlowId, 1.1f);
+        mpb.SetFloat(EdgeRadiusId, 16f);
+        mpb.SetFloat(AmbientLiftId, 0.22f);
+        mpb.SetColor(EdgeColorId, Color.Lerp(tint, Color.white, 0.45f));
+        sr.SetPropertyBlock(mpb);
     }
     public static LineRenderer Loop(Transform parent, Vector2[] pts, Color color, float width, int order, bool closed = true)
     {
