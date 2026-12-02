@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
@@ -11,29 +12,47 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] float blockSize = 2f;
     [SerializeField] int blockHealth = 3;
     [SerializeField] float blockDistance = 15f;
-    [SerializeField] float blockYOffset = 0f;  
+    [SerializeField] float blockYOffset = 0f;
     [SerializeField] Sprite gunSprite;
 
     [Header("Enemy Colors")]
     [SerializeField] Color firstEnemyColor = Color.red;
     [SerializeField] Color secondEnemyColor = Color.yellow;
 
+    [Header("Tank Stage (3rd spawners)")]
+    [SerializeField] Color tankColor = Color.green;
+    [SerializeField] float tankInterval = 5f;
+    [SerializeField] float tankSpeed = 1.2f;
+    [SerializeField] float tankWidth = 2f;
+    [SerializeField] float tankHeight = 1f;
+    [SerializeField] int tankHealth = 2;
+    [SerializeField] float blockGap = 0.3f;  
+    [SerializeField] Color tankBlockColor = new Color(0f, 0.45f, 0.1f);   
+    [SerializeField] float tankBlockSize = 2.8f;                          
+    class Block
+    {
+        public GameObject go;
+        public SpriteRenderer[] segments;
+        public int health;
+        public float size;
+    }
+
     Camera cam;
     Sprite squareSprite;
     float timer;
     Transform playerTransform;
 
-    GameObject block;
-    SpriteRenderer[] segments;
-    int health;
-    int spawnerIndex;
+    List<Block> blocks = new List<Block>();
+    int spawnerIndex;   // 0 = right, 1 = left, 2 = three below
     Color currentEnemyColor;
     float centerX;
+    float centerY;
 
     void Start()
     {
         cam = Camera.main;
         centerX = cam.transform.position.x;
+        centerY = cam.transform.position.y;
 
         //find the player
         GameObject player = GameObject.Find("Player");
@@ -49,116 +68,172 @@ public class EnemySpawner : MonoBehaviour
         tex.Apply();
         squareSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
 
-        SpawnBlock();
+        SpawnStage();
     }
 
-    void SpawnBlock()
+    void SpawnStage()
     {
-        float x = (spawnerIndex == 0) ? centerX + blockDistance : centerX - blockDistance;
-        currentEnemyColor = (spawnerIndex == 0) ? firstEnemyColor : secondEnemyColor;
-
-        health = blockHealth;
         timer = 0f;
-        BuildBlock(x);
+        Color purple = new Color(0.7f, 0.2f, 1f);
+
+        if (spawnerIndex == 0)
+        {
+            currentEnemyColor = firstEnemyColor;
+            BuildBlock(centerX + blockDistance, 0f, purple, blockSize, false);
+        }
+        else if (spawnerIndex == 1)
+        {
+            currentEnemyColor = secondEnemyColor;
+            BuildBlock(centerX - blockDistance, 0f, purple, blockSize, false);
+        }
+        else if (spawnerIndex == 2)
+        {
+            currentEnemyColor = tankColor;
+            float y = centerY - blockDistance;
+            float step = tankBlockSize + blockGap;
+            for (int i = -1; i <= 1; i++)
+                BuildBlock(centerX + i * step, y, tankBlockColor, tankBlockSize, true);
+        }
     }
 
-    void BuildBlock(float x)
+    void BuildBlock(float x, float y, Color bodyColor, float size, bool filled)
     {
-        block = new GameObject("SpawnerBlock");
-        block.transform.position = new Vector3(x, 0f, 0f);
+        Block b = new Block();
+        b.health = blockHealth;
+        b.size = size;
 
-        VectorShapes.Loop(block.transform, VectorShapes.Square(blockSize / 2f), new Color(0.7f, 0.2f, 1f), 0.1f, 0);
+        b.go = new GameObject("SpawnerBlock");
+        b.go.transform.position = new Vector3(x, y, 0f);
+
+        if (filled)
+        {
+            // solid square for the green spawners
+            GameObject body = new GameObject("Body");
+            body.transform.SetParent(b.go.transform, false);
+            body.transform.localScale = Vector3.one * size;
+            SpriteRenderer bodySr = body.AddComponent<SpriteRenderer>();
+            bodySr.sprite = squareSprite;
+            bodySr.color = bodyColor;
+            bodySr.sortingOrder = 0;
+        }
+        else
+        {
+            VectorShapes.Loop(b.go.transform, VectorShapes.Square(size / 2f), bodyColor, 0.1f, 0);
+        }
 
         // Health bar
-        float barY = blockSize / 2f + 0.3f;
+        float barY = size / 2f + 0.3f;
         float gap = 0.05f;
-        float segWidth = (blockSize - gap * (blockHealth - 1)) / blockHealth;
+        float segWidth = (size - gap * (blockHealth - 1)) / blockHealth;
 
-        segments = new SpriteRenderer[blockHealth];
+        b.segments = new SpriteRenderer[blockHealth];
         for (int i = 0; i < blockHealth; i++)
         {
             GameObject seg = new GameObject("HealthSegment" + i);
-            seg.transform.SetParent(block.transform, false);
-            
-            float segX = -blockSize / 2f + segWidth / 2f + i * (segWidth + gap);
-            
-            seg.transform.localPosition = new Vector3(segX, barY, 0f);   
+            seg.transform.SetParent(b.go.transform, false);
+
+            float segX = -size / 2f + segWidth / 2f + i * (segWidth + gap);
+
+            seg.transform.localPosition = new Vector3(segX, barY, 0f);
             seg.transform.localScale = new Vector3(segWidth, 0.22f, 1f);
 
             SpriteRenderer sr = seg.AddComponent<SpriteRenderer>();
             sr.sprite = squareSprite;
             sr.color = new Color(0f, 1f, 0.5f);
             sr.sortingOrder = 2;
-            segments[i] = sr;
+            b.segments[i] = sr;
         }
+
+        blocks.Add(b);
     }
 
     void Update()
     {
-        if (block == null) return;
-
-        if (projectileManager != null &&
-            projectileManager.TryHit(block.transform.position, blockSize / 2f))
+        if (blocks.Count == 0)
         {
-            //apply damage
-            TakeBlockHit();
-            if (block == null) return;
+            if (spawnerIndex < 3)
+            {
+                spawnerIndex++;
+                if (spawnerIndex < 3)
+                    SpawnStage();
+            }
+            return;
         }
 
-        timer += Time.deltaTime;
-        if (timer >= spawnInterval)
+        // damage check for each block
+        for (int i = blocks.Count - 1; i >= 0; i--)
         {
-            //spawn enemies
+            Block b = blocks[i];
+            if (projectileManager != null &&
+                projectileManager.TryHit(b.go.transform.position, b.size / 2f))
+            {
+                TakeBlockHit(b);
+            }
+        }
+
+        if (blocks.Count == 0) return;
+
+        timer += Time.deltaTime;
+        float interval = (spawnerIndex == 2) ? tankInterval : spawnInterval;
+        if (timer >= interval)
+        {
             timer = 0f;
             SpawnEnemy();
         }
     }
 
-    void TakeBlockHit()
+    void TakeBlockHit(Block b)
     {
-        health--;
+        b.health--;
 
-        if (health >= 0 && health < segments.Length)
-            segments[health].enabled = false;
+        if (b.health >= 0 && b.health < b.segments.Length)
+            b.segments[b.health].enabled = false;
 
-        if (health <= 0)
+        if (b.health <= 0)
         {
             //destroy spawner
-            Destroy(block);
-            block = null;
-            spawnerIndex++;
-
-            if (spawnerIndex == 1)
-                SpawnBlock();
+            Destroy(b.go);
+            blocks.Remove(b);
         }
     }
 
     void SpawnEnemy()
     {
-        //pick a random side: 0=left, 1=right, 2=top, 3=bottom
+        if (spawnerIndex == 2)
+        {
+            foreach (Block b in blocks)
+            {
+                Vector3 p = b.go.transform.position;
+                float y = p.y - b.size / 2f - tankHeight / 2f;
+
+                GameObject t = new GameObject("Tank");
+                t.transform.position = new Vector3(p.x, y, 0f);
+
+                Enemy tank = t.AddComponent<Enemy>();
+                tank.Init(projectileManager, squareSprite, tankSpeed, enemySize, null,
+                          playerTransform, tankColor, true, tankWidth, tankHeight, tankHealth);
+            }
+            return;
+        }
+
+        Block block = blocks[0];
+
+        //random side: 0=left, 1=right, 2=top, 3=bottom
         int side = Random.Range(0, 4);
-        float x = block.transform.position.x;
-        float y = block.transform.position.y;
+        float x = block.go.transform.position.x;
+        float yy = block.go.transform.position.y;
         float offset = blockSize / 2f + enemySize / 2f;
 
         switch (side)
         {
-            case 0: // left
-                x -= offset;
-                break;
-            case 1: // right
-                x += offset;
-                break;
-            case 2: // topBuildBlock
-                y += offset;
-                break;
-            case 3: // bottom
-                y -= offset;
-                break;
+            case 0: x -= offset; break;
+            case 1: x += offset; break;
+            case 2: yy += offset; break;
+            case 3: yy -= offset; break;
         }
 
         GameObject e = new GameObject("Enemy");
-        e.transform.position = new Vector3(x, y, 0f);
+        e.transform.position = new Vector3(x, yy, 0f);
 
         //gun
         Enemy enemy = e.AddComponent<Enemy>();

@@ -45,12 +45,17 @@ public class PlayerHealth : MonoBehaviour
         if (barRoot != null)
             barRoot.position = transform.position + Vector3.up * heightAbovePlayer;
     }
-
+    
     public bool Overlaps(Vector2 center, float halfSize)
     {
+        return Overlaps(center, halfSize, halfSize);
+    }
+
+    public bool Overlaps(Vector2 center, float halfW, float halfH)
+    {
         Vector2 p = transform.position;
-        return Mathf.Abs(p.x - center.x) < halfSize + hitHalfSize &&
-               Mathf.Abs(p.y - center.y) < halfSize + hitHalfSize;
+        return Mathf.Abs(p.x - center.x) < halfW + hitHalfSize &&
+               Mathf.Abs(p.y - center.y) < halfH + hitHalfSize;
     }
 
     public void TakeDamage(int amount)
