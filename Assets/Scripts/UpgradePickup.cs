@@ -10,6 +10,7 @@ public class UpgradePickup : MonoBehaviour
 
     const float PickupRadius = 1.0f;
     const float SpinSpeed = 75f;
+    const float ProjectileCountChance = 0.2f;
 
     Projectile projectileManager;
     Transform player;
@@ -20,7 +21,7 @@ public class UpgradePickup : MonoBehaviour
     {
         projectileManager = projectiles;
         player = playerTransform;
-        upgradeType = (Random.value < 0.5f) ? UpgradeType.ProjectileCount : UpgradeType.ProjectileSpeed;
+        upgradeType = (Random.value < ProjectileCountChance) ? UpgradeType.ProjectileCount : UpgradeType.ProjectileSpeed;
 
         Color color = (upgradeType == UpgradeType.ProjectileCount)
             ? new Color(1f, 0.55f, 0.1f)

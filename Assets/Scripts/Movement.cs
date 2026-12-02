@@ -31,9 +31,13 @@ public class Movement : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.zKey.wasPressedThisFrame)
+        if (Keyboard.current != null)
         {
-            cursorAim = !cursorAim;
+            if (Keyboard.current.zKey.wasPressedThisFrame)
+                cursorAim = !cursorAim;
+
+            if (Keyboard.current.spaceKey.wasPressedThisFrame)
+                ToggleWeapon();
         }
 
         //Move
@@ -113,10 +117,10 @@ public class Movement : MonoBehaviour
     {
         if (shotgunEquipped)
         {
-            prman.FireShotgun(transform.position, direction);
+            prman.TryFireShotgun(transform.position, direction);
             return;
         }
 
-        prman.FirePrimary(transform.position, direction);
+        prman.TryFirePrimary(transform.position, direction);
     }
 }

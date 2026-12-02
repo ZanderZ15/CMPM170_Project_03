@@ -168,10 +168,10 @@ MonoBehaviour:
   bulletPrefab: {fileID: 3874958508245750928, guid: 7f961175cf8d97744a0db90e6b47cfcd, type: 3}
   bulletSpeed: 20
   bulletScale: 1.5
-  pelletsPerShot: 10
+  pelletsPerShot: 3
   pelletPoolSize: 50
   coneAngle: 40
-  pelletSpeed: 14
+  pelletSpeed: 15
   pelletRange: 5
   pelletSize: 0.12
 --- !u!114 &7317467

@@ -14,22 +14,30 @@ public class Projectile : MonoBehaviour
     [SerializeField] float bulletScale = 1.5f;
     [SerializeField] int bulletsPerShot = 1;
     [SerializeField] float multiShotSpread = 8f;
+    [SerializeField] float primaryCooldown = 0.35f;
 
     //SHOTGUN: pellet pool and settings
     List<ProjClass> pelletArray;
     Sprite pelletSprite;
 
     [Header("Shotgun")]
-    [SerializeField] int pelletsPerShot = 10;
+    [SerializeField] int pelletsPerShot = 3;
     [SerializeField] int pelletPoolSize = 50;
     [SerializeField] float coneAngle = 40f;      
-    [SerializeField] float pelletSpeed = 14f;
+    [SerializeField] float pelletSpeed = 15f;
     [SerializeField] float pelletRange = 5f;  
     [SerializeField] float pelletSize = 0.12f;
+    [SerializeField] float shotgunCooldown = 0.6f;
 
     [Header("Upgrades")]
-    [SerializeField] int bonusPelletsPerUpgrade = 3;
+    [SerializeField] int bonusPelletsPerUpgrade = 2;
     [SerializeField] float speedUpgradeMultiplier = 1.25f;
+    [SerializeField] float cooldownUpgradeMultiplier = 0.8f;
+    [SerializeField] float minPrimaryCooldown = 0.08f;
+    [SerializeField] float minShotgunCooldown = 0.15f;
+
+    float nextPrimaryTime;
+    float nextShotgunTime;
     
 
     void Start()
@@ -149,6 +157,28 @@ public class Projectile : MonoBehaviour
     {
         bulletSpeed *= speedUpgradeMultiplier;
         pelletSpeed *= speedUpgradeMultiplier;
+        primaryCooldown = Mathf.Max(minPrimaryCooldown, primaryCooldown * cooldownUpgradeMultiplier);
+        shotgunCooldown = Mathf.Max(minShotgunCooldown, shotgunCooldown * cooldownUpgradeMultiplier);
+    }
+
+    public bool TryFirePrimary(Vector2 origin, Vector2 facing)
+    {
+        if (Time.time < nextPrimaryTime)
+            return false;
+
+        nextPrimaryTime = Time.time + primaryCooldown;
+        FirePrimary(origin, facing);
+        return true;
+    }
+
+    public bool TryFireShotgun(Vector2 origin, Vector2 facing)
+    {
+        if (Time.time < nextShotgunTime)
+            return false;
+
+        nextShotgunTime = Time.time + shotgunCooldown;
+        FireShotgun(origin, facing);
+        return true;
     }
 
     //shotgun - fires a cone of small pellets around the facing direction
