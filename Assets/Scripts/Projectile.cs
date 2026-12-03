@@ -244,39 +244,39 @@ public class Projectile : MonoBehaviour
     }
     
     public bool TryHit(Vector2 center, float halfSize)
-    //collision check, makes one bullet count as one hit
+    {
+        return TryHit(center, halfSize, halfSize);
+    }
+
+    public bool TryHit(Vector2 center, float halfW, float halfH)
     {
     const float bulletHalf = 0.25f; 
 
     foreach (ProjClass bul in bulletArray)
-    {
-        if (!bul.IsActive()) continue;
-
-        Vector2 p = bul.GetProj().transform.position;
-        if (Mathf.Abs(p.x - center.x) < halfSize + bulletHalf &&
-            Mathf.Abs(p.y - center.y) < halfSize + bulletHalf)
         {
-            //hit response
-            bul.SetActive(false);
-            return true;
+            if (!bul.IsActive()) continue;
+
+            Vector2 p = bul.GetProj().transform.position;
+            if (Mathf.Abs(p.x - center.x) < halfW + bulletHalf && Mathf.Abs(p.y - center.y) < halfH + bulletHalf)
+            {
+                bul.SetActive(false);
+                return true;
+            }
         }
-    }
 
-    //shotgun - smaller hitbox per pellet
-    float pelletHalf = pelletSize / 2f;
+        float pelletHalf = pelletSize / 2f;
 
-    foreach (ProjClass bul in pelletArray)
-    {
-        if (!bul.IsActive()) continue;
-
-        Vector2 p = bul.GetProj().transform.position;
-        if (Mathf.Abs(p.x - center.x) < halfSize + pelletHalf &&
-            Mathf.Abs(p.y - center.y) < halfSize + pelletHalf)
+        foreach (ProjClass bul in pelletArray)
         {
-            bul.SetActive(false);
-            return true;
+            if (!bul.IsActive()) continue;
+
+            Vector2 p = bul.GetProj().transform.position;
+            if (Mathf.Abs(p.x - center.x) < halfW + pelletHalf && Mathf.Abs(p.y - center.y) < halfH + pelletHalf)
+            {
+                bul.SetActive(false);
+                return true;
+            }
         }
+        return false;
     }
-    return false;
-    } 
 }
