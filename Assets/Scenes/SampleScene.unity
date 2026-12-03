@@ -167,13 +167,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
   bulletPrefab: {fileID: 3874958508245750928, guid: 7f961175cf8d97744a0db90e6b47cfcd, type: 3}
   bulletSpeed: 20
-  bulletScale: 1.5
+  bulletVisualScale: 3.5
+  bulletRange: 28
+  bulletHitHalf: 0.8
+  bulletsPerShot: 1
+  multiShotSpread: 8
+  primaryCooldown: 0.35
   pelletsPerShot: 3
   pelletPoolSize: 50
   coneAngle: 40
   pelletSpeed: 15
   pelletRange: 5
   pelletSize: 0.12
+  shotgunCooldown: 0.6
+  laserPoolSize: 30
+  laserCooldown: 0.45
+  laserSpeed: 25
+  laserRange: 8
+  laserHitHalf: 0.05
+  laserSpread: 2
+  laserLength: 0.6
+  laserWidth: 0.07
+  laserColor: {r: 0.3, g: 1, b: 1, a: 1}
+  bonusPelletsPerUpgrade: 2
+  speedUpgradeMultiplier: 1.25
+  cooldownUpgradeMultiplier: 0.8
+  minPrimaryCooldown: 0.08
+  minShotgunCooldown: 0.15
+  minLaserCooldown: 0.1
 --- !u!114 &7317467
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -211,8 +232,149 @@ MonoBehaviour:
   maxSpawnRadius: 15
   gunSprite: {fileID: 548503542402885459, guid: cc8f8ea1ffa165b4d81a8aa94db0f6af, type: 3}
   showGun: 0
+  spawnIntervalMultiplier: 0.8
+  minSpawnInterval: 0.35
+  enemySpeedIncrease: 0.75
   firstEnemyColor: {r: 1, g: 0, b: 0, a: 1}
   secondEnemyColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  tankColor: {r: 0, g: 1, b: 0, a: 1}
+  tankBlockColor: {r: 0, g: 0.45, b: 0.1, a: 1}
+  tankBlockSize: 2.8
+  blockGap: 0.3
+  tankIntervalMultiplier: 1.7
+  tankSpeed: 1.2
+  tankWidth: 2
+  tankHeight: 1
+  tankHealth: 2
+--- !u!1 &243565505
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 243565507}
+  - component: {fileID: 243565506}
+  m_Layer: 0
+  m_Name: Audio Source
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!82 &243565506
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243565505}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 7d19e2c0a3c4fec4882be2ee10c45e74, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 0.45
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &243565507
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243565505}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &416934203
 GameObject:
   m_ObjectHideFlags: 0
@@ -245,6 +407,8 @@ MonoBehaviour:
   distanceAbovePlayer: 4
   size: {x: 3, y: 1.2}
   color: {r: 0, g: 1, b: 1, a: 1}
+  audioSource: {fileID: 243565506}
+  soundEffect: {fileID: 8300000, guid: c4ec7a7977de7a84792022c38a7d645c, type: 3}
 --- !u!4 &416934205
 Transform:
   m_ObjectHideFlags: 0
@@ -701,3 +865,4 @@ SceneRoots:
   - {fileID: 519420032}
   - {fileID: 7317465}
   - {fileID: 416934205}
+  - {fileID: 243565507}
