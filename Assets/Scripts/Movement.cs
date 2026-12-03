@@ -1,10 +1,16 @@
 using System;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class Movement : MonoBehaviour
 {
+    public enum WeaponType
+    {
+        Primary,
+        Shotgun,
+        Laser
+    }
+
     private InputAction moveAction;
     private InputAction attackAction;
     private float acc = 500f;
@@ -12,12 +18,13 @@ public class Movement : MonoBehaviour
     Vector2 moveVal;
     private Rigidbody2D rb;
     private Camera cam;
-    bool shotgunEquipped;
+    WeaponType currentWeapon = WeaponType.Primary;
     bool cursorAim;
 
     [SerializeField] GameObject manager;
     Projectile prman;
 
+    public WeaponType CurrentWeapon => currentWeapon;
 
     void Start()
     {
@@ -42,7 +49,13 @@ public class Movement : MonoBehaviour
 
         //Move
         moveVal = moveAction.ReadValue<Vector2>();
-        if (attackAction.WasPerformedThisFrame())
+
+        //laser fires continuously while held, the other weapons fire once per click
+        bool firing = (currentWeapon == WeaponType.Laser)
+            ? attackAction.IsPressed()
+            : attackAction.WasPerformedThisFrame();
+
+        if (firing)
         {
             Vector2 shootDir = transform.up;
             if (cursorAim && TryGetCursorDirection(out Vector2 cursorDir))
@@ -97,9 +110,11 @@ public class Movement : MonoBehaviour
         return true;
     }
 
+    //cycles Primary -> Shotgun -> Laser -> Primary (also used by WeaponSwapBlock)
     public void ToggleWeapon()
     {
-        shotgunEquipped = !shotgunEquipped;
+        int count = Enum.GetValues(typeof(WeaponType)).Length;
+        currentWeapon = (WeaponType)(((int)currentWeapon + 1) % count);
     }
 
     void CapSpeed(Rigidbody2D rb)
@@ -115,12 +130,17 @@ public class Movement : MonoBehaviour
 
     void Shoot(Vector2 direction)
     {
-        if (shotgunEquipped)
+        switch (currentWeapon)
         {
-            prman.TryFireShotgun(transform.position, direction);
-            return;
+            case WeaponType.Shotgun:
+                prman.TryFireShotgun(transform.position, direction);
+                break;
+            case WeaponType.Laser:
+                prman.TryFireLaser(transform.position, direction);
+                break;
+            default:
+                prman.TryFirePrimary(transform.position, direction);
+                break;
         }
-
-        prman.TryFirePrimary(transform.position, direction);
     }
 }

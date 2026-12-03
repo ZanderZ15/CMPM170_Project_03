@@ -27,10 +27,10 @@ public class EnemySpawner : MonoBehaviour
 
     [Header("Tank Stage (green spawners)")]
     [SerializeField] Color tankColor = Color.green;
-    [SerializeField] Color tankBlockColor = new Color(0f, 0.45f, 0.1f);   // dark green
+    [SerializeField] Color tankBlockColor = new Color(0f, 0.45f, 0.1f);   
     [SerializeField] float tankBlockSize = 2.8f;
-    [SerializeField] float blockGap = 0.3f;              // space between the 3 blocks
-    [SerializeField] float tankIntervalMultiplier = 1.7f; // tanks spawn slower than normal enemies
+    [SerializeField] float blockGap = 0.3f;              
+    [SerializeField] float tankIntervalMultiplier = 1.7f; 
     [SerializeField] float tankSpeed = 1.2f;
     [SerializeField] float tankWidth = 2f;
     [SerializeField] float tankHeight = 1f;

@@ -7,11 +7,12 @@ using UnityEngine;
 public class Projectile : MonoBehaviour
 {
     List<ProjClass> bulletArray;
-    //Dictionary<GameObject, Vector2> bulletDirections = new Dictionary<GameObject, Vector2>();
 
     [SerializeField] GameObject bulletPrefab;
     [SerializeField] float bulletSpeed = 10f;
-    [SerializeField] float bulletScale = 1.5f;
+    [SerializeField] float bulletVisualScale = 3.5f;  
+    [SerializeField] float bulletRange = 28f;       
+    [SerializeField] float bulletHitHalf = 0.8f;    
     [SerializeField] int bulletsPerShot = 1;
     [SerializeField] float multiShotSpread = 8f;
     [SerializeField] float primaryCooldown = 0.35f;
@@ -23,11 +24,25 @@ public class Projectile : MonoBehaviour
     [Header("Shotgun")]
     [SerializeField] int pelletsPerShot = 3;
     [SerializeField] int pelletPoolSize = 50;
-    [SerializeField] float coneAngle = 40f;      
+    [SerializeField] float coneAngle = 65f;      
     [SerializeField] float pelletSpeed = 15f;
     [SerializeField] float pelletRange = 5f;  
     [SerializeField] float pelletSize = 0.12f;
     [SerializeField] float shotgunCooldown = 0.6f;
+
+    //LASER: rapid-fire thin bolts, held to fire
+    List<ProjClass> laserArray;
+
+    [Header("Laser")]
+    [SerializeField] int laserPoolSize = 30;
+    [SerializeField] float laserCooldown = 0.45f;  
+    [SerializeField] float laserSpeed = 25f;
+    [SerializeField] float laserRange = 8f;         
+    [SerializeField] float laserHitHalf = 0.05f;    
+    [SerializeField] float laserSpread = 2f;        
+    [SerializeField] float laserLength = 0.6f;     
+    [SerializeField] float laserWidth = 0.07f;     
+    [SerializeField] Color laserColor = new Color(0.3f, 1f, 1f);
 
     [Header("Upgrades")]
     [SerializeField] int bonusPelletsPerUpgrade = 2;
@@ -35,9 +50,11 @@ public class Projectile : MonoBehaviour
     [SerializeField] float cooldownUpgradeMultiplier = 0.8f;
     [SerializeField] float minPrimaryCooldown = 0.08f;
     [SerializeField] float minShotgunCooldown = 0.15f;
+    [SerializeField] float minLaserCooldown = 0.1f;
 
     float nextPrimaryTime;
     float nextShotgunTime;
+    float nextLaserTime;
     
 
     void Start()
@@ -48,6 +65,9 @@ public class Projectile : MonoBehaviour
 
         //shotgun - build pellet pool
         BuildPelletPool();
+
+        //laser
+        BuildLaserPool();
     }
 
     ProjClass CreateBullet()
@@ -56,7 +76,9 @@ public class Projectile : MonoBehaviour
         GameObject bullet = Instantiate(bulletPrefab, spawnLocation, Quaternion.identity);
         ProjClass pClass = new ProjClass(bullet);
         pClass.SetSpeed(bulletSpeed);
-        bullet.transform.localScale *= bulletScale;
+        pClass.SetMaxDist(bulletRange);
+        pClass.SetHitHalf(bulletHitHalf);
+        bullet.transform.localScale *= bulletVisualScale;
         pClass.SetActive(false);
         bulletArray.Add(pClass);
         return pClass;
@@ -92,6 +114,35 @@ public class Projectile : MonoBehaviour
         p.SetActive(false);
         pelletArray.Add(p);
         return p;
+    }
+
+    //laser - pool of long thin bolts
+    void BuildLaserPool()
+    {
+        laserArray = new List<ProjClass>();
+        for (int i = 0; i < laserPoolSize; i++)
+            CreateLaser();
+    }
+
+    ProjClass CreateLaser()
+    {
+        GameObject go = new GameObject("Laser");
+        go.transform.position = new Vector2(-1000, -1000);
+        go.transform.localScale = new Vector3(laserWidth, laserLength, 1f);
+
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = pelletSprite;
+        sr.color = laserColor;
+        sr.sortingOrder = 3;
+        VectorShapes.ApplySpriteGlow(sr);
+
+        ProjClass l = new ProjClass(go);
+        l.SetMaxDist(laserRange);
+        l.SetHitHalf(laserHitHalf);
+        l.SetSpeed(laserSpeed);
+        l.SetActive(false);
+        laserArray.Add(l);
+        return l;
     }
 
     void Update()
@@ -155,10 +206,10 @@ public class Projectile : MonoBehaviour
 
     public void IncreaseProjectileSpeed()
     {
-        bulletSpeed *= speedUpgradeMultiplier;
         pelletSpeed *= speedUpgradeMultiplier;
-        primaryCooldown = Mathf.Max(minPrimaryCooldown, primaryCooldown * cooldownUpgradeMultiplier);
+        laserSpeed *= speedUpgradeMultiplier;
         shotgunCooldown = Mathf.Max(minShotgunCooldown, shotgunCooldown * cooldownUpgradeMultiplier);
+        laserCooldown = Mathf.Max(minLaserCooldown, laserCooldown * cooldownUpgradeMultiplier);
     }
 
     public bool TryFirePrimary(Vector2 origin, Vector2 facing)
@@ -178,6 +229,16 @@ public class Projectile : MonoBehaviour
 
         nextShotgunTime = Time.time + shotgunCooldown;
         FireShotgun(origin, facing);
+        return true;
+    }
+
+    public bool TryFireLaser(Vector2 origin, Vector2 facing)
+    {
+        if (Time.time < nextLaserTime)
+            return false;
+
+        nextLaserTime = Time.time + laserCooldown;
+        FireLaser(origin, facing);
         return true;
     }
 
@@ -210,30 +271,54 @@ public class Projectile : MonoBehaviour
             p.SetActive(true);
         }
     }
+
+    //laser - fires one fast, thin bolt with a tiny random spread
+    public void FireLaser(Vector2 origin, Vector2 facing)
+    {
+        ProjClass l = null;
+        foreach (ProjClass las in laserArray)
+        {
+            //find first bolt not being used
+            if (!las.IsActive())
+            {
+                l = las;
+                break;
+            }
+        }
+        if (l == null) l = CreateLaser();
+
+        float spread = Random.Range(-laserSpread, laserSpread);
+        Vector2 dir = ((Vector2)(Quaternion.Euler(0, 0, spread) * facing)).normalized;
+
+        //rotate bolt so its long side points along travel direction
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+
+        l.GetProj().transform.position = origin;
+        l.GetProj().transform.rotation = Quaternion.Euler(0, 0, angle);
+        l.SetSpeed(laserSpeed);
+        l.SetStartPos(origin);
+        l.SetDir(dir);
+        l.SetActive(true);
+    }
     
     private void Fly()
     {
-        foreach (ProjClass bul in bulletArray)
+        MoveProjectiles(bulletArray);
+        MoveProjectiles(pelletArray);
+        MoveProjectiles(laserArray);
+    }
+
+    void MoveProjectiles(List<ProjClass> list)
+    {
+        if (list == null) return;
+
+        foreach (ProjClass bul in list)
         {
             if (!bul.IsActive()) continue;
 
             Vector2 dir = bul.GetDir();
 
-            //move bullet based on speed and elapsed time
-            bul.GetProj().transform.position += (Vector3)(dir * bul.GetSpeed() * Time.deltaTime);
-
-            if (Vector2.Distance(bul.GetStartPos(), bul.GetProj().transform.position) > bul.GetMaxDist())
-            {
-                bul.SetActive(false);
-            }
-        }
-
-        foreach (ProjClass bul in pelletArray)
-        {
-            if (!bul.IsActive()) continue;
-
-            Vector2 dir = bul.GetDir();
-
+            //move projectile based on speed and elapsed time
             bul.GetProj().transform.position += (Vector3)(dir * bul.GetSpeed() * Time.deltaTime);
 
             if (Vector2.Distance(bul.GetStartPos(), bul.GetProj().transform.position) > bul.GetMaxDist())
@@ -250,13 +335,12 @@ public class Projectile : MonoBehaviour
 
     public bool TryHit(Vector2 center, float halfW, float halfH)
     {
-    const float bulletHalf = 0.25f; 
-
     foreach (ProjClass bul in bulletArray)
         {
             if (!bul.IsActive()) continue;
 
             Vector2 p = bul.GetProj().transform.position;
+            float bulletHalf = bul.GetHitHalf();
             if (Mathf.Abs(p.x - center.x) < halfW + bulletHalf && Mathf.Abs(p.y - center.y) < halfH + bulletHalf)
             {
                 bul.SetActive(false);
@@ -272,6 +356,19 @@ public class Projectile : MonoBehaviour
 
             Vector2 p = bul.GetProj().transform.position;
             if (Mathf.Abs(p.x - center.x) < halfW + pelletHalf && Mathf.Abs(p.y - center.y) < halfH + pelletHalf)
+            {
+                bul.SetActive(false);
+                return true;
+            }
+        }
+
+        foreach (ProjClass bul in laserArray)
+        {
+            if (!bul.IsActive()) continue;
+
+            Vector2 p = bul.GetProj().transform.position;
+            float h = bul.GetHitHalf();
+            if (Mathf.Abs(p.x - center.x) < halfW + h && Mathf.Abs(p.y - center.y) < halfH + h)
             {
                 bul.SetActive(false);
                 return true;
