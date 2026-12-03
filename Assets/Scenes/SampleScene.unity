@@ -172,6 +172,9 @@ MonoBehaviour:
   bulletsPerShot: 1
   multiShotSpread: 8
   primaryCooldown: 0.85
+  primaryAoeRadius: 3.5
+  primaryAoeDuration: 0.24
+  primaryAoeColor: {r: 1, g: 0.7, b: 0.25, a: 1}
   pelletsPerShot: 3
   pelletPoolSize: 50
   coneAngle: 40
@@ -180,6 +183,8 @@ MonoBehaviour:
   pelletSize: 0.18
   shotgunCooldown: 0.6
   laserPoolSize: 30
+  lasersPerShot: 1
+  laserBurstInterval: 0.06
   laserCooldown: 0.45
   laserSpeed: 25
   laserRange: 8
@@ -189,8 +194,11 @@ MonoBehaviour:
   laserWidth: 0.14
   laserColor: {r: 0.3, g: 1, b: 1, a: 1}
   bonusPelletsPerUpgrade: 2
+  bonusPrimaryAoePerUpgrade: 0.75
   speedUpgradeMultiplier: 1.25
   cooldownUpgradeMultiplier: 0.9
+  primarySpeedUpgradeMultiplier: 1.08
+  primaryCooldownUpgradeMultiplier: 0.97
   minPrimaryCooldown: 0.45
   minShotgunCooldown: 0.15
   minLaserCooldown: 0.1
@@ -824,6 +832,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Movement
   manager: {fileID: 7317464}
+  audioSource: {fileID: 243565506}
+  swapSound: {fileID: 8300000, guid: c4ec7a7977de7a84792022c38a7d645c, type: 3}
 --- !u!114 &1338687681
 MonoBehaviour:
   m_ObjectHideFlags: 0

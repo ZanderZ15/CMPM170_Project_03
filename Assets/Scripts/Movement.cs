@@ -24,6 +24,8 @@ public class Movement : MonoBehaviour
     [SerializeField] GameObject manager;
     Projectile prman;
     WeaponSwapBlock swapBlock;
+    [SerializeField] AudioSource audioSource;
+    [SerializeField] AudioClip swapSound;
 
     public WeaponType CurrentWeapon => currentWeapon;
 
@@ -48,8 +50,8 @@ public class Movement : MonoBehaviour
             if (Keyboard.current.spaceKey.wasPressedThisFrame)
             {
                 ToggleWeapon();
-                if (swapBlock != null)
-                swapBlock.PlaySwapSound();
+                if (audioSource != null && swapSound != null)
+                audioSource.PlayOneShot(swapSound);
             }
         }
 
