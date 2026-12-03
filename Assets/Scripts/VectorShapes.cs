@@ -97,4 +97,16 @@ public static class VectorShapes
     {
         new Vector2(-half, -half), new Vector2(half, 0), new Vector2(-half, half)
     };
+
+    public static Vector2[] Circle(float radius, int segments = 24)
+    {
+        Vector2[] pts = new Vector2[segments];
+        float step = Mathf.PI * 2f / segments;
+        for (int i = 0; i < segments; i++)
+        {
+            float a = step * i;
+            pts[i] = new Vector2(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius);
+        }
+        return pts;
+    }
 }

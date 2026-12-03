@@ -6,9 +6,9 @@ public class Movement : MonoBehaviour
 {
     public enum WeaponType
     {
-        Primary,
+        Laser,
         Shotgun,
-        Laser
+        Primary
     }
 
     private InputAction moveAction;
@@ -18,7 +18,7 @@ public class Movement : MonoBehaviour
     Vector2 moveVal;
     private Rigidbody2D rb;
     private Camera cam;
-    WeaponType currentWeapon = WeaponType.Primary;
+    WeaponType currentWeapon = WeaponType.Laser;
     bool cursorAim;
 
     [SerializeField] GameObject manager;
@@ -56,14 +56,15 @@ public class Movement : MonoBehaviour
             : attackAction.WasPerformedThisFrame();
 
         if (firing)
-        {
-            Vector2 shootDir = transform.up;
-            if (cursorAim && TryGetCursorDirection(out Vector2 cursorDir))
-            {
-                shootDir = cursorDir;
-            }
-            Shoot(shootDir);
-        }
+            Shoot(GetAimDirection());
+    }
+
+    public Vector2 GetAimDirection()
+    {
+        Vector2 shootDir = transform.up;
+        if (cursorAim && TryGetCursorDirection(out Vector2 cursorDir))
+            shootDir = cursorDir;
+        return shootDir;
     }
     void FixedUpdate()
     {
@@ -110,7 +111,7 @@ public class Movement : MonoBehaviour
         return true;
     }
 
-    //cycles Primary -> Shotgun -> Laser -> Primary (also used by WeaponSwapBlock)
+    //cycles Laser -> Shotgun -> Primary -> Laser (also used by WeaponSwapBlock)
     public void ToggleWeapon()
     {
         int count = Enum.GetValues(typeof(WeaponType)).Length;

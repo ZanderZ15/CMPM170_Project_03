@@ -9,13 +9,18 @@ public class Projectile : MonoBehaviour
     List<ProjClass> bulletArray;
 
     [SerializeField] GameObject bulletPrefab;
-    [SerializeField] float bulletSpeed = 10f;
+    [SerializeField] float bulletSpeed = 8f;
     [SerializeField] float bulletVisualScale = 3.5f;  
     [SerializeField] float bulletRange = 28f;       
     [SerializeField] float bulletHitHalf = 0.8f;    
     [SerializeField] int bulletsPerShot = 1;
     [SerializeField] float multiShotSpread = 8f;
-    [SerializeField] float primaryCooldown = 0.35f;
+    [SerializeField] float primaryCooldown = 0.85f;
+
+    [Header("Primary AoE")]
+    [SerializeField] float primaryAoeRadius = 3.5f;
+    [SerializeField] float primaryAoeDuration = 0.24f;
+    [SerializeField] Color primaryAoeColor = new Color(1f, 0.7f, 0.25f);
 
     //SHOTGUN: pellet pool and settings
     List<ProjClass> pelletArray;
@@ -26,8 +31,8 @@ public class Projectile : MonoBehaviour
     [SerializeField] int pelletPoolSize = 50;
     [SerializeField] float coneAngle = 65f;      
     [SerializeField] float pelletSpeed = 15f;
-    [SerializeField] float pelletRange = 5f;  
-    [SerializeField] float pelletSize = 0.12f;
+    [SerializeField] float pelletRange = 6.5f;  
+    [SerializeField] float pelletSize = 0.18f;
     [SerializeField] float shotgunCooldown = 0.6f;
 
     //LASER: rapid-fire thin bolts, held to fire
@@ -35,30 +40,57 @@ public class Projectile : MonoBehaviour
 
     [Header("Laser")]
     [SerializeField] int laserPoolSize = 30;
+    [SerializeField] int lasersPerShot = 1;
+    [SerializeField] float laserBurstInterval = 0.06f;
     [SerializeField] float laserCooldown = 0.45f;  
     [SerializeField] float laserSpeed = 25f;
     [SerializeField] float laserRange = 8f;         
-    [SerializeField] float laserHitHalf = 0.05f;    
+    [SerializeField] float laserHitHalf = 0.1f;    
     [SerializeField] float laserSpread = 2f;        
     [SerializeField] float laserLength = 0.6f;     
-    [SerializeField] float laserWidth = 0.07f;     
+    [SerializeField] float laserWidth = 0.14f;     
     [SerializeField] Color laserColor = new Color(0.3f, 1f, 1f);
 
     [Header("Upgrades")]
     [SerializeField] int bonusPelletsPerUpgrade = 2;
+    [SerializeField] float bonusPrimaryAoePerUpgrade = 0.75f;
     [SerializeField] float speedUpgradeMultiplier = 1.25f;
     [SerializeField] float cooldownUpgradeMultiplier = 0.8f;
-    [SerializeField] float minPrimaryCooldown = 0.08f;
+    [SerializeField] float primarySpeedUpgradeMultiplier = 1.08f;
+    [SerializeField] float primaryCooldownUpgradeMultiplier = 0.95f;
+    [SerializeField] float minPrimaryCooldown = 0.45f;
     [SerializeField] float minShotgunCooldown = 0.15f;
     [SerializeField] float minLaserCooldown = 0.1f;
 
     float nextPrimaryTime;
     float nextShotgunTime;
     float nextLaserTime;
+
+    int pendingLaserBurst;
+    float nextBurstLaserTime;
+    float activeBurstStep;
+    Vector2 lastLaserOrigin;
+    Vector2 lastLaserFacing;
+
+    Movement playerMovement;
+    EnemySpawner enemySpawner;
+    readonly List<AoeRing> activeAoeRings = new List<AoeRing>();
+
+    class AoeRing
+    {
+        public GameObject go;
+        public LineRenderer lr;
+        public float elapsed;
+    }
     
 
     void Start()
     {
+        playerMovement = FindFirstObjectByType<Movement>();
+        enemySpawner = GetComponent<EnemySpawner>();
+        if (enemySpawner == null)
+            enemySpawner = FindFirstObjectByType<EnemySpawner>();
+
         bulletArray = new List<ProjClass>();
         for (int i = 0; i < 5; i++)
             CreateBullet();
@@ -111,6 +143,7 @@ public class Projectile : MonoBehaviour
 
         ProjClass p = new ProjClass(go);
         p.SetMaxDist(pelletRange);
+        p.SetHitHalf(pelletSize / 2f);
         p.SetActive(false);
         pelletArray.Add(p);
         return p;
@@ -147,7 +180,9 @@ public class Projectile : MonoBehaviour
 
     void Update()
     {   
+        UpdateLaserBurst();
         Fly();
+        UpdateAoeRings();
     }
 
     public ProjClass GetFirstActive()
@@ -200,12 +235,15 @@ public class Projectile : MonoBehaviour
 
     public void IncreaseProjectileCount()
     {
-        bulletsPerShot++;
+        primaryAoeRadius += bonusPrimaryAoePerUpgrade;
         pelletsPerShot += bonusPelletsPerUpgrade;
+        lasersPerShot++;
     }
 
     public void IncreaseProjectileSpeed()
     {
+        bulletSpeed *= primarySpeedUpgradeMultiplier;
+        primaryCooldown = Mathf.Max(minPrimaryCooldown, primaryCooldown * primaryCooldownUpgradeMultiplier);
         pelletSpeed *= speedUpgradeMultiplier;
         laserSpeed *= speedUpgradeMultiplier;
         shotgunCooldown = Mathf.Max(minShotgunCooldown, shotgunCooldown * cooldownUpgradeMultiplier);
@@ -239,7 +277,38 @@ public class Projectile : MonoBehaviour
 
         nextLaserTime = Time.time + laserCooldown;
         FireLaser(origin, facing);
+
+        int count = Mathf.Max(1, lasersPerShot);
+        if (count > 1)
+        {
+            pendingLaserBurst = count - 1;
+            activeBurstStep = Mathf.Min(laserBurstInterval, laserCooldown / count);
+            nextBurstLaserTime = Time.time + activeBurstStep;
+            lastLaserOrigin = origin;
+            lastLaserFacing = facing;
+        }
         return true;
+    }
+
+    void UpdateLaserBurst()
+    {
+        if (pendingLaserBurst <= 0) return;
+
+        if (playerMovement != null && !playerMovement.gameObject.activeInHierarchy)
+        {
+            pendingLaserBurst = 0;
+            return;
+        }
+
+        while (pendingLaserBurst > 0 && Time.time >= nextBurstLaserTime)
+        {
+            Vector2 origin = (playerMovement != null) ? (Vector2)playerMovement.transform.position : lastLaserOrigin;
+            Vector2 facing = (playerMovement != null) ? playerMovement.GetAimDirection() : lastLaserFacing;
+            FireLaser(origin, facing);
+
+            pendingLaserBurst--;
+            nextBurstLaserTime += activeBurstStep;
+        }
     }
 
     //shotgun - fires a cone of small pellets around the facing direction
@@ -330,50 +399,120 @@ public class Projectile : MonoBehaviour
     
     public bool TryHit(Vector2 center, float halfSize)
     {
-        return TryHit(center, halfSize, halfSize);
+        return TryHit(center, halfSize, halfSize, null);
     }
 
     public bool TryHit(Vector2 center, float halfW, float halfH)
     {
-    foreach (ProjClass bul in bulletArray)
-        {
-            if (!bul.IsActive()) continue;
+        return TryHit(center, halfW, halfH, null);
+    }
 
-            Vector2 p = bul.GetProj().transform.position;
-            float bulletHalf = bul.GetHitHalf();
-            if (Mathf.Abs(p.x - center.x) < halfW + bulletHalf && Mathf.Abs(p.y - center.y) < halfH + bulletHalf)
-            {
-                bul.SetActive(false);
-                return true;
-            }
+    public bool TryHit(Vector2 center, float halfW, float halfH, object hitTarget)
+    {
+        if (TryConsumeProjectile(bulletArray, center, halfW, halfH, out Vector2 hitPos))
+        {
+            TriggerPrimaryAoE(hitPos, hitTarget);
+            return true;
         }
 
-        float pelletHalf = pelletSize / 2f;
+        if (TryConsumeProjectile(pelletArray, center, halfW, halfH, out _))
+            return true;
 
-        foreach (ProjClass bul in pelletArray)
-        {
-            if (!bul.IsActive()) continue;
+        if (TryConsumeProjectile(laserArray, center, halfW, halfH, out _))
+            return true;
 
-            Vector2 p = bul.GetProj().transform.position;
-            if (Mathf.Abs(p.x - center.x) < halfW + pelletHalf && Mathf.Abs(p.y - center.y) < halfH + pelletHalf)
-            {
-                bul.SetActive(false);
-                return true;
-            }
-        }
-
-        foreach (ProjClass bul in laserArray)
-        {
-            if (!bul.IsActive()) continue;
-
-            Vector2 p = bul.GetProj().transform.position;
-            float h = bul.GetHitHalf();
-            if (Mathf.Abs(p.x - center.x) < halfW + h && Mathf.Abs(p.y - center.y) < halfH + h)
-            {
-                bul.SetActive(false);
-                return true;
-            }
-        }
         return false;
+    }
+
+    static bool TryConsumeProjectile(List<ProjClass> list, Vector2 center, float halfW, float halfH, out Vector2 hitPos)
+    {
+        if (list != null)
+        {
+            foreach (ProjClass bul in list)
+            {
+                if (!bul.IsActive()) continue;
+
+                Vector2 p = bul.GetProj().transform.position;
+                float hitHalf = bul.GetHitHalf();
+                if (Mathf.Abs(p.x - center.x) < halfW + hitHalf && Mathf.Abs(p.y - center.y) < halfH + hitHalf)
+                {
+                    hitPos = p;
+                    bul.SetActive(false);
+                    return true;
+                }
+            }
+        }
+
+        hitPos = Vector2.zero;
+        return false;
+    }
+
+    public static bool CircleOverlapsRect(Vector2 circleCenter, float radius, Vector2 rectCenter, float halfW, float halfH)
+    {
+        float dx = Mathf.Max(0f, Mathf.Abs(circleCenter.x - rectCenter.x) - halfW);
+        float dy = Mathf.Max(0f, Mathf.Abs(circleCenter.y - rectCenter.y) - halfH);
+        return (dx * dx + dy * dy) <= (radius * radius);
+    }
+
+    void TriggerPrimaryAoE(Vector2 center, object hitTarget)
+    {
+        if (primaryAoeRadius <= 0f) return;
+
+        SpawnAoeRing(center);
+
+        Enemy[] enemies = FindObjectsByType<Enemy>(FindObjectsSortMode.None);
+        foreach (Enemy e in enemies)
+        {
+            if (e == null || ReferenceEquals(e, hitTarget)) continue;
+
+            if (CircleOverlapsRect(center, primaryAoeRadius, e.transform.position, e.HalfW, e.HalfH))
+                e.TakeHit(1);
+        }
+
+        if (enemySpawner != null)
+            enemySpawner.ApplyAoE(center, primaryAoeRadius, hitTarget);
+    }
+
+    void SpawnAoeRing(Vector2 center)
+    {
+        GameObject ringGo = new GameObject("PrimaryAoE");
+        ringGo.transform.position = center;
+        ringGo.transform.localScale = Vector3.one * 0.2f;
+
+        LineRenderer lr = VectorShapes.Loop(ringGo.transform, VectorShapes.Circle(1f, 28), primaryAoeColor, 0.15f, 3);
+        activeAoeRings.Add(new AoeRing
+        {
+            go = ringGo,
+            lr = lr,
+            elapsed = 0f
+        });
+    }
+
+    void UpdateAoeRings()
+    {
+        for (int i = activeAoeRings.Count - 1; i >= 0; i--)
+        {
+            AoeRing ring = activeAoeRings[i];
+            if (ring.go == null)
+            {
+                activeAoeRings.RemoveAt(i);
+                continue;
+            }
+
+            ring.elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(ring.elapsed / Mathf.Max(0.01f, primaryAoeDuration));
+            float scale = Mathf.Lerp(0.2f, primaryAoeRadius, t);
+            ring.go.transform.localScale = Vector3.one * scale;
+
+            Color c = primaryAoeColor;
+            c.a = 1f - t;
+            ring.lr.startColor = ring.lr.endColor = c;
+
+            if (t >= 1f)
+            {
+                Destroy(ring.go);
+                activeAoeRings.RemoveAt(i);
+            }
+        }
     }
 }

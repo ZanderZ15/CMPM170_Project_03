@@ -19,9 +19,17 @@ public class UpgradePickup : MonoBehaviour
 
     public void Init(Projectile projectiles, Transform playerTransform)
     {
+        UpgradeType chosen = (Random.value < ProjectileCountChance)
+            ? UpgradeType.ProjectileCount
+            : UpgradeType.ProjectileSpeed;
+        Init(projectiles, playerTransform, chosen);
+    }
+
+    public void Init(Projectile projectiles, Transform playerTransform, UpgradeType chosenType)
+    {
         projectileManager = projectiles;
         player = playerTransform;
-        upgradeType = (Random.value < ProjectileCountChance) ? UpgradeType.ProjectileCount : UpgradeType.ProjectileSpeed;
+        upgradeType = chosenType;
 
         Color color = (upgradeType == UpgradeType.ProjectileCount)
             ? new Color(1f, 0.55f, 0.1f)

@@ -5,7 +5,7 @@ public class EnemySpawner : MonoBehaviour
 {
     [SerializeField] Projectile projectileManager;
     [SerializeField] float spawnInterval = 3f;
-    [SerializeField] float enemySpeed = 2f;
+    [SerializeField] float enemySpeed = 1.3f;
     [SerializeField] float enemySize = 1f;
 
     [Header("Spawner Block")]
@@ -30,8 +30,8 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] Color tankBlockColor = new Color(0f, 0.45f, 0.1f);   
     [SerializeField] float tankBlockSize = 2.8f;
     [SerializeField] float blockGap = 0.3f;              
-    [SerializeField] float tankIntervalMultiplier = 1.7f; 
-    [SerializeField] float tankSpeed = 1.2f;
+    [SerializeField] float tankIntervalMultiplier = 4f; 
+    [SerializeField] float tankSpeed = 0.9f;
     [SerializeField] float tankWidth = 2f;
     [SerializeField] float tankHeight = 1f;
     [SerializeField] int tankHealth = 2;
@@ -56,6 +56,7 @@ public class EnemySpawner : MonoBehaviour
     int spawnerIndex;
     Color currentEnemyColor;
     Vector3 lastBlockPos;
+    bool stageCleared;
 
     // 0 = red, 1 = yellow, 2 = green tanks
     int StageType { get { return spawnerIndex % 3; } }
@@ -112,11 +113,19 @@ public class EnemySpawner : MonoBehaviour
         }
         else
         {
-            // three dark green filled blocks side by side
+            // three dark green filled blocks stacked in a triangle (1 on top, 2 below)
             currentEnemyColor = tankColor;
             float step = tankBlockSize + blockGap;
-            for (int i = -1; i <= 1; i++)
-                BuildBlock(spawnPos + new Vector2(i * step, 0f), tankBlockColor, tankBlockSize, true);
+            // extra vertical clearance so the bottom blocks' health bars sit cleanly below the top block
+            float rowStep = step + 0.45f;
+            Vector2[] offsets =
+            {
+                new Vector2(0f, rowStep * 0.5f),
+                new Vector2(-step * 0.5f, -rowStep * 0.5f),
+                new Vector2(step * 0.5f, -rowStep * 0.5f)
+            };
+            foreach (Vector2 offset in offsets)
+                BuildBlock(spawnPos + offset, tankBlockColor, tankBlockSize, true);
         }
     }
 
@@ -177,14 +186,23 @@ public class EnemySpawner : MonoBehaviour
 
     void Update()
     {
+        if (stageCleared)
+        {
+            stageCleared = false;
+            FinishStage();
+            return;
+        }
+
         if (blocks.Count == 0) return;
 
-        // damage check for each block
-        for (int i = blocks.Count - 1; i >= 0; i--)
+        // damage check for each block (snapshot avoids index shifts if AoE destroys another block)
+        List<Block> snapshot = new List<Block>(blocks);
+        foreach (Block b in snapshot)
         {
-            Block b = blocks[i];
+            if (b.health <= 0 || b.go == null) continue;
+
             if (projectileManager != null &&
-                projectileManager.TryHit(b.go.transform.position, b.size / 2f))
+                projectileManager.TryHit(b.go.transform.position, b.size / 2f, b.size / 2f, b))
             {
                 //apply damage
                 TakeBlockHit(b);
@@ -192,8 +210,9 @@ public class EnemySpawner : MonoBehaviour
         }
 
         // every block of this stage is destroyed: next stage
-        if (blocks.Count == 0)
+        if (stageCleared || blocks.Count == 0)
         {
+            stageCleared = false;
             FinishStage();
             return;
         }
@@ -208,8 +227,23 @@ public class EnemySpawner : MonoBehaviour
         }
     }
 
+    public void ApplyAoE(Vector2 center, float radius, object excludeTarget)
+    {
+        List<Block> snapshot = new List<Block>(blocks);
+        foreach (Block b in snapshot)
+        {
+            if (b == excludeTarget || b.health <= 0 || b.go == null) continue;
+
+            float half = b.size * 0.5f;
+            if (Projectile.CircleOverlapsRect(center, radius, b.go.transform.position, half, half))
+                TakeBlockHit(b);
+        }
+    }
+
     void TakeBlockHit(Block b)
     {
+        if (b == null || b.health <= 0) return;
+
         b.health--;
 
         if (b.health >= 0 && b.health < b.segments.Length)
@@ -222,13 +256,18 @@ public class EnemySpawner : MonoBehaviour
             //destroy spawner
             Destroy(b.go);
             blocks.Remove(b);
+            if (blocks.Count == 0)
+                stageCleared = true;
         }
     }
 
     // runs once when the last block of a stage dies
     void FinishStage()
     {
-        SpawnDrop(lastBlockPos);
+        UpgradePickup.UpgradeType dropType = (StageType == 2)
+            ? UpgradePickup.UpgradeType.ProjectileCount
+            : UpgradePickup.UpgradeType.ProjectileSpeed;
+        SpawnDrop(lastBlockPos, dropType);
 
         spawnerIndex++;
         currentBlockHealth++;
@@ -238,12 +277,12 @@ public class EnemySpawner : MonoBehaviour
         SpawnStage();
     }
 
-    void SpawnDrop(Vector3 position)
+    void SpawnDrop(Vector3 position, UpgradePickup.UpgradeType upgradeType)
     {
         GameObject drop = new GameObject("UpgradePickup");
         drop.transform.position = position;
         UpgradePickup pickup = drop.AddComponent<UpgradePickup>();
-        pickup.Init(projectileManager, playerTransform);
+        pickup.Init(projectileManager, playerTransform, upgradeType);
     }
 
     void SpawnEnemy()
@@ -263,7 +302,7 @@ public class EnemySpawner : MonoBehaviour
 
                 Enemy tank = t.AddComponent<Enemy>();
                 tank.Init(projectileManager, squareSprite, speed, enemySize, null,
-                          playerTransform, tankColor, true, tankWidth, tankHeight, 1);
+                          playerTransform, tankColor, true, tankWidth, tankHeight, tankHealth);
             }
             return;
         }

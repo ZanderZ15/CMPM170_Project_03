@@ -17,6 +17,9 @@ public class Enemy : MonoBehaviour
     int health = 1;
     SpriteRenderer[] segments;
 
+    public float HalfW => halfW;
+    public float HalfH => halfH;
+
     //enemy shooting
     bool canShoot = true;
     float fireInterval = 2f;
@@ -44,13 +47,16 @@ public class Enemy : MonoBehaviour
             canShoot = false;
             halfW = tankWidth / 2f;
             halfH = tankHeight / 2f;
-            health = tankHealth;
+            health = Mathf.Max(1, tankHealth);
 
             VectorShapes.Loop(transform, new Vector2[]
             {
                 new Vector2(-halfW, -halfH), new Vector2(-halfW, halfH),
                 new Vector2( halfW,  halfH), new Vector2( halfW, -halfH)
             }, color, 0.1f, 0);
+
+            if (sprite != null)
+                BuildHealthBar(sprite, tankWidth);
 
             return;
         }
@@ -112,17 +118,10 @@ public class Enemy : MonoBehaviour
         }
 
         //getting shot
-        if (projectiles != null && projectiles.TryHit(transform.position, halfW, halfH))
+        if (projectiles != null && projectiles.TryHit(transform.position, halfW, halfH, this))
         {
-            health--;
-            if (segments != null && health >= 0 && health < segments.Length)
-                segments[health].enabled = false;
-
-            if (health <= 0)
-            {
-                Destroy(gameObject);
-                return;
-            }
+            TakeHit(1);
+            if (health <= 0) return;
         }
 
         //shooting
@@ -142,6 +141,21 @@ public class Enemy : MonoBehaviour
             hasHit = true;
             player.TakeDamage(1);
         }
+    }
+
+    public void TakeHit(int amount = 1)
+    {
+        if (health <= 0) return;
+
+        for (int i = 0; i < amount && health > 0; i++)
+        {
+            health--;
+            if (segments != null && health >= 0 && health < segments.Length)
+                segments[health].enabled = false;
+        }
+
+        if (health <= 0)
+            Destroy(gameObject);
     }
 
     void Shoot()
