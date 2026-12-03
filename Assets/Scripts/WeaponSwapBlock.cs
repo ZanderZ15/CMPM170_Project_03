@@ -77,9 +77,15 @@ public class WeaponSwapBlock : MonoBehaviour
         if (touching && !wasTouching)
         {
             movement.ToggleWeapon();
-            audioSource.PlayOneShot(soundEffect);
+            PlaySwapSound();
         }
 
         wasTouching = touching;
+    }
+
+    public void PlaySwapSound()
+    {
+        if (audioSource != null && soundEffect != null)
+        audioSource.PlayOneShot(soundEffect);
     }
 }

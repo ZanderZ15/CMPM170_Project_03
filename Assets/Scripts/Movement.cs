@@ -23,6 +23,7 @@ public class Movement : MonoBehaviour
 
     [SerializeField] GameObject manager;
     Projectile prman;
+    WeaponSwapBlock swapBlock;
 
     public WeaponType CurrentWeapon => currentWeapon;
 
@@ -34,6 +35,7 @@ public class Movement : MonoBehaviour
         cam = Camera.main;
 
         prman = manager.GetComponent<Projectile>();
+        swapBlock = FindFirstObjectByType<WeaponSwapBlock>();
     }
 
     void Update()
@@ -44,7 +46,11 @@ public class Movement : MonoBehaviour
                 cursorAim = !cursorAim;
 
             if (Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
                 ToggleWeapon();
+                if (swapBlock != null)
+                swapBlock.PlaySwapSound();
+            }
         }
 
         //Move
