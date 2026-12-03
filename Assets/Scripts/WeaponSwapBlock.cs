@@ -13,6 +13,9 @@ public class WeaponSwapBlock : MonoBehaviour
     Vector2 half;
     bool wasTouching;
 
+    public AudioSource audioSource;
+    public AudioClip soundEffect;
+
     void Start()
     {
         GameObject p = GameObject.Find("Player");
@@ -72,7 +75,10 @@ public class WeaponSwapBlock : MonoBehaviour
 
         // swap once per touch
         if (touching && !wasTouching)
+        {
             movement.ToggleWeapon();
+            audioSource.PlayOneShot(soundEffect);
+        }
 
         wasTouching = touching;
     }
