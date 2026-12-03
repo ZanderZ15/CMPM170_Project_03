@@ -55,9 +55,9 @@ public class Projectile : MonoBehaviour
     [SerializeField] int bonusPelletsPerUpgrade = 2;
     [SerializeField] float bonusPrimaryAoePerUpgrade = 0.75f;
     [SerializeField] float speedUpgradeMultiplier = 1.25f;
-    [SerializeField] float cooldownUpgradeMultiplier = 0.8f;
+    [SerializeField] float cooldownUpgradeMultiplier = 0.9f;
     [SerializeField] float primarySpeedUpgradeMultiplier = 1.08f;
-    [SerializeField] float primaryCooldownUpgradeMultiplier = 0.95f;
+    [SerializeField] float primaryCooldownUpgradeMultiplier = 0.97f;
     [SerializeField] float minPrimaryCooldown = 0.45f;
     [SerializeField] float minShotgunCooldown = 0.15f;
     [SerializeField] float minLaserCooldown = 0.1f;

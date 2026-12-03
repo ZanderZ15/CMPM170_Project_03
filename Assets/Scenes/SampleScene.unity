@@ -129,9 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7317465}
   - component: {fileID: 7317466}
-  - component: {fileID: 7317467}
   - component: {fileID: 7317468}
-  - component: {fileID: 7317469}
   m_Layer: 0
   m_Name: Manager
   m_TagString: Untagged
@@ -192,25 +190,10 @@ MonoBehaviour:
   laserColor: {r: 0.3, g: 1, b: 1, a: 1}
   bonusPelletsPerUpgrade: 2
   speedUpgradeMultiplier: 1.25
-  cooldownUpgradeMultiplier: 0.8
+  cooldownUpgradeMultiplier: 0.9
   minPrimaryCooldown: 0.45
   minShotgunCooldown: 0.15
   minLaserCooldown: 0.1
---- !u!114 &7317467
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7317464}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7ab2e16215840aa4988acb22a2d7065c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BackgroundGrid
-  spacing: 1.5
-  lineWidth: 0.06
-  lineColor: {r: 1, g: 1, b: 1, a: 0.15}
 --- !u!114 &7317468
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -247,22 +230,6 @@ MonoBehaviour:
   tankWidth: 2
   tankHeight: 1
   tankHealth: 2
---- !u!114 &7317469
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7317464}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f5cea11e22e840d5be64a9e16f9e572d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ControlsHUD
-  controlsText: WASD - Move / Click - Shoot / Z - Toggle direction/cursor aiming / Space - Swap weapons
-  fontSize: 24
-  bottomPadding: 24
-  textColor: {r: 1, g: 1, b: 1, a: 0.75}
 --- !u!1 &243565505
 GameObject:
   m_ObjectHideFlags: 0
@@ -408,7 +375,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &416934204
 MonoBehaviour:
   m_ObjectHideFlags: 0
